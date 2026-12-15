@@ -47,7 +47,7 @@ Then judge what a script cannot decide, comparing every changed function against
 - [ ] Shared orchestration code (`rpent/cli/`, `rpent/dashboard/`, `rpent/session/`, `rpent/tools/`) gains no branch that names a specific robot or planner, and `rpent/planner/` gains no robot-specific branch (patterns.md § Generalize; don't special-case, § Contain component code).
 - [ ] Each resource has one owner: owned daemons tear down on partial startup failure via `rpent/robots/runtime.py`, and borrowed external endpoints are never stopped (§ Small abstractions with one owner).
 - [ ] No protection code for states callers cannot produce, validation happens once at the owning boundary, and no product code is weakened with `getattr`/`hasattr` for incomplete mocks (§ No unnecessary protection code).
-- [ ] Behavior is preserved across affected planners (`api`, `claude_code`, `codex`, `gemini_cli`, `flash`), CLI and Dashboard entry points, and robots, or the difference is named, documented, and tested (§ Preserve behavior).
+- [ ] Behavior is preserved across affected planners (see `--planner` in `rpent/cli/main.py`), CLI and Dashboard entry points, and robots, or the difference is named, documented, and tested (§ Preserve behavior).
 - [ ] No new function, field, CLI flag, or prompt variable without a caller or consumer, and no drive-by edits outside the task scope.
 - [ ] Code conventions hold: `rpent.utils.logging.get_logger()` instead of `print`, type hints and Google-style docstrings on public APIs, short contract-focused comments, and error messages stating expected vs. found (§ Code).
 - [ ] Tests fail without the change, run offline on CPU, use real objects or local loopback transports, and never weaken assertions (§ Tests).

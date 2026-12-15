@@ -12,10 +12,11 @@ An area skill owns part of the repository. It tells an agent what to read before
 | [docs](docs/SKILL.md) | `docs/`, `README.md`, `README.zh-CN.md`, `CONTRIBUTING.md`, `CONTRIBUTING_zh.md` |
 | [robots](robots/SKILL.md) | robot integrations, component manifests, and GPU e2e: `robots/`, `components/`, `rpent/robots/`, `rpent/components/`, `pyproject.toml`, `tests/e2e_tests/`, `tests/tooling/ci_targets.py`, `.github/workflows/embodied-gpu-e2e*.yml` |
 
-A workflow skill acts on a pull request and uses the area skills.
+A workflow skill guides a task. When you edit files, also use the area skills that own them.
 
 | Skill | Does |
 |---|---|
+| [lento](lento/SKILL.md) | identifies the Lento 1.0 policy and services, walks through one LIBERO episode, and checks the evaluation protocol against the paper |
 | [create-pr](create-pr/SKILL.md) | writes and lints a PR title and description, after the area checks pass |
 | [review-pr](review-pr/SKILL.md) | reviews a PR (or selected local diff), runs the check of every area it touches, and posts the review after asking |
 

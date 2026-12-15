@@ -16,7 +16,7 @@ Keep the same nine sidebar groups, order, and relative page paths in both `docs/
 | Simulators / 仿真环境 | `simulators/` | LIBERO, RoboCasa365, RoboTwin, RoboDojo, RoboLab, EFE |
 | Real-World Robots / 真实机器人 | `real_world_robots/` | Franka, Dual Franka, YAM, SO-101 (preserve coming-soon pages) |
 | Concepts & Development / 原理与开发 | `development/` | Architecture, interfaces, memory design, extension guides |
-| Resources / 项目资源 | `resources/` | Harness VLA paper, contributing, release notes |
+| Resources / 项目资源 | `resources/` | Research pages such as Harness VLA and Lento 1.0, contributing, release notes. Check which pages exist on the target branch. |
 
 ## Index page shape
 

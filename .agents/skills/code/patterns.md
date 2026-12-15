@@ -4,7 +4,7 @@ This page is the standard for code that goes into RPent: authors follow it while
 
 ## Design philosophy
 
-RPent coordinates heterogeneous planners, robot toolkits, RPC-backed services, and task memory through a small set of explicit contracts. `RobotSpec` describes a robot's identity, prompts, CLI arguments, config parsing, runtime lifecycle, and optional hooks (`prepare_memory`, `prepare_prompt_vars`, `resolve_dashboard`, `finalize_run`, `run_flash`, `flywheel`). `Toolkit` owns tool schemas, admission/cancellation scheduling, and execution. `Planner` adapts each reasoning backend (`api`, `claude_code`, `codex`, `gemini_cli`, `flash`) to the same tool and prompt interfaces. A new robot, planner, action model, or perception tool plugs into these contracts instead of opening a parallel path through the CLI or session runner.
+RPent coordinates heterogeneous planners, robot toolkits, RPC-backed services, and task memory through a small set of explicit contracts. `RobotSpec` describes a robot's identity, prompts, CLI arguments, config parsing, runtime lifecycle, and optional hooks (`prepare_memory`, `prepare_prompt_vars`, `resolve_dashboard`, `finalize_run`, `run_flash`, `flywheel`). `Toolkit` owns tool schemas, admission/cancellation scheduling, and execution. `Planner` adapts each reasoning backend to the same tool and prompt interfaces. A new robot, planner, action model, or perception tool plugs into these contracts instead of opening a parallel path through the CLI or session runner.
 
 1. **One general mechanism, with each robot or planner as an instance of it.** Extend `RobotSpec`, `Toolkit`, `Planner`, or shared RPC clients/facades until the new case falls out naturally, rather than branching on robot or planner names in shared code. See [Generalize; don't special-case](#generalize-dont-special-case).
 2. **Each layer knows only its own concern.** The CLI and Dashboard orchestrate runs without knowing robot internals; planners drive tool calls without knowing simulator APIs; `robots/<robot>/` owns robot-specific policy, prompts, and adapters. Shared code meets concrete robots only through `RobotSpec`, `Toolkit`, and shared RPC contracts. See [Contain component code](#contain-component-code) and [Fix at the owning layer](#fix-at-the-owning-layer).
@@ -88,7 +88,7 @@ Keep local in-process or direct RPC calls straightforward. Introduce extra threa
 
 ### Preserve behavior
 
-A refactor preserves behavior unless the PR names, documents, and tests the difference. Trace affected planners (`api`, `claude_code`, `codex`, `gemini_cli`, `flash`), CLI and Dashboard runs, memory sync, and robots against `main`. Before deleting a field, CLI flag, or prompt variable, grep all callers, tests, and docs.
+A refactor preserves behavior unless the PR names, documents, and tests the difference. Trace affected planners (including both `stateless` backends), CLI and Dashboard runs, memory sync, and robots against `main`. Before deleting a field, CLI flag, or prompt variable, grep all callers, tests, and docs.
 
 ### Optional dependencies and lazy imports
 

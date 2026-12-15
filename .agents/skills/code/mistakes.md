@@ -12,7 +12,7 @@ Coding agents repeat a small set of mistakes in RPent, and reviewers send them b
 | Treating planner `finish` or a clean CLI exit as benchmark task success | Report native environment `terminated`/verifier outcome separately from bounded `finish` completion | AGENTS.md § Runtime ownership and success semantics |
 | Putting robot-specific prompts, coordinate transforms, or simulator quirks in shared `rpent/` modules | Keep robot policy in `robots/<robot>/` and expose a clean contract | § Contain component code |
 | Fixing a shared RPC, session, or toolkit bug only in one robot adapter | Fix the owning layer in `rpent/` so all robots and planners benefit | § Fix at the owning layer |
-| A refactor that changes behavior on an untouched planner (`api`, `codex`, `claude_code`, `gemini_cli`, `flash`) or Dashboard path | Trace every entry point and planner against `main`; name, document, and test intended differences | § Preserve behavior |
+| A refactor that changes behavior on an untouched planner or Dashboard path | Trace every entry point and planner against `main`; name, document, and test intended differences | § Preserve behavior |
 
 ## Defensive and dead code
 

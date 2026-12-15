@@ -7,7 +7,7 @@ Background for the rules [check.py](check.py) applies and for the judgment items
 Check the implementation rather than copying lists from another page:
 
 - **Robots**: subdirectories under `robots/` discovered by `enumerate_robots()` in `rpent/robots/base.py`.
-- **Planners**: modules under `rpent/planner/` (`api`, `claude_code`, `codex`, `gemini_cli`, `flash`).
+- **Planners**: check `--planner` in `rpent/cli/main.py` and `build_planner` in `rpent/planner/base.py`. For `stateless`, check the backend defaults in `rpent/cli/stateless.py` and the [Lento workflow](../lento/SKILL.md) for experiment settings.
 - **Install extras and pins**: `[project.optional-dependencies]` and `[tool.uv] conflicts` in `pyproject.toml`.
 - **CLI flags and defaults**: `rpent/cli/main.py` and each robot's `add_cli_args`.
 

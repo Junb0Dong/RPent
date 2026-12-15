@@ -10,7 +10,7 @@ Checklist for step 5 of [SKILL.md](SKILL.md), ordered by finding category. Desig
 - [ ] **Resources and lifecycle**: orphaned subprocess daemons on startup failure, stopping borrowed external endpoints, leaked file handles/sockets/temp dirs, non-idempotent `stop()`/`close()`.
 - [ ] **Success semantics**: planner `finish` never conflated with native environment `terminated` or verifier reward.
 - [ ] **Error handling**: silent `except`, swallowed original exceptions, missing boundary validation, or over-validating internal state ([code/patterns.md](../code/patterns.md#no-unnecessary-protection-code)).
-- [ ] **Refactor regressions**: compare every changed function against `main` across planners (`api`, `claude_code`, `codex`, `gemini_cli`, `flash`), CLI, Dashboard, and robots.
+- [ ] **Refactor regressions**: compare every changed function against `main` across planners, CLI, Dashboard, and robots. For `stateless`, check both `api` and `codex` transports.
 - [ ] **Caller and consumer sweep**: when a signature, `RobotSpec` hook, RPC route, tool schema, CLI flag, or prompt variable changes, grep all callers, subclasses, planners, tests, and docs at `$PR_HEAD`.
 - [ ] **Claims vs. diff**: verify PR description claims (no behavior change, test coverage, metrics, hardware runs) against the diff and test results.
 
