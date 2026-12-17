@@ -1,0 +1,14 @@
+resources:
+  replicas: 1
+  gpu_type: baidu.com/rtx_rpbzzz6_96g_cgpu
+  gpus_per_instance: 2
+  cpu: 16
+  memory_gib: 128
+  shared_memory_gib: 32
+runtime:
+  timeout: 1h
+  fault_tolerance: false
+  simulation_gpu: 1
+inference:
+  config: deploy/inference/pro6k.yaml
+  timeout_s: 1200

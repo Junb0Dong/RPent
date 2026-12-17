@@ -1,0 +1,68 @@
+name: lento-pro6k
+gateway:
+  host: 127.0.0.1
+  port: 8080
+endpoints:
+  lento:
+    api: openai
+    backend: vllm
+    model: checkpoints/Lento-1.0
+    port: 26793
+    gpus: [0]
+    tp: 1
+    dtype: bfloat16
+    gpu_memory_utilization: 0.88
+    max_model_len: 65536
+    max_num_seqs: 1
+    max_num_batched_tokens: 8192
+    enable_cuda_graph: false
+    capabilities: [chat_completions, tool_calling, vision]
+    args:
+      tool_call_parser: qwen3_coder
+      reasoning_parser: qwen3
+      allowed_local_media_path: /dev/shm/ruainfer/media
+    env: {OMP_NUM_THREADS: "1", VLLM_WORKER_MULTIPROC_METHOD: spawn}
+  molmo:
+    api: grounder
+    backend: role_worker
+    adapter: molmo
+    runtime: vllm
+    model: checkpoints/Molmo2-8B
+    port: 28320
+    gpus: [1]
+    tp: 1
+    dtype: bfloat16
+    gpu_memory_utilization: 0.45
+    max_model_len: 4096
+    max_num_seqs: 1
+    enable_cuda_graph: false
+    enforce_eager: true
+    capabilities: [ground, ground_surface, verify, point_xy]
+    options: {max_crops: 6, compile_mm_encoder: false, rpc_codec: msgpack}
+    env: {OMP_NUM_THREADS: "1", VLLM_WORKER_MULTIPROC_METHOD: spawn, VLLM_MAX_STOP_STRINGS: "5"}
+  fastseg:
+    api: segmenter
+    backend: role_worker
+    adapter: fast_perception
+    runtime: torch
+    model: FastSAM-x+SigLIP2
+    port: 29324
+    gpus: [1]
+    max_model_len: 64
+    max_num_seqs: 64
+    enable_prefix_caching: false
+    enable_cuda_graph: false
+    capabilities: [perceive, segment, category_batch, mask_rle]
+    options:
+      detector_checkpoint: checkpoints/FastSAM-x.pt
+      matcher_checkpoint: checkpoints/siglip2-base-patch16-224
+      detector_dtype: fp16
+      prompt_mode: sam3_replace
+      fastsam_cudagraph: false
+      siglip_cudagraph: false
+      rpc_codec: msgpack
+    env: {OMP_NUM_THREADS: "1"}
+roles:
+  planner: lento
+  grounder: molmo
+  segmenter: fastseg

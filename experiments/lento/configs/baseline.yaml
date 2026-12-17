@@ -1,0 +1,3 @@
+extends: base.yaml
+name: lento_baseline
+variant: D

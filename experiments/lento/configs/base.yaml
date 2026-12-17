@@ -1,0 +1,28 @@
+robot: libero
+environment:
+  libero_type: standard
+  suite: libero_object
+  task: 0
+  seed: 0
+  reset_protocol: lento
+
+planner:
+  type: stateless
+  backend: api
+  policy_mode: code
+  code_api: lento
+  checkpoint: Lento-1.0
+  enable_thinking: false
+  code_explanation: false
+  tool_choice: auto
+  omit_reasoning_effort: true
+
+perception:
+  pointing_mode: molmo
+  map: true
+  async_observer: false
+
+budget:
+  max_cells: 60
+  code_max_calls: 32
+  code_timeout_s: 600

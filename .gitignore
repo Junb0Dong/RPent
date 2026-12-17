@@ -6,7 +6,41 @@ __pycache__/
 # Local run outputs.
 logs/
 
-/checkpoints/
+# Match both local directories and symlinks.
+/checkpoints
+/datasets
+/outputs
+/.cache
+.pytest_cache/
+.ruff_cache/
+
+# Local deployment settings and credentials.
+.env
+.env.*
+*.env
+*.env.*
+*.env~
+!.env.example
+!*.env.example
+.aihc/
+*.pem
+*.key
+
+# Checkpoints and partial downloads.
+*.safetensors
+*.ckpt
+*.pth
+*.pt
+*.onnx
+*.gguf
+*.partial
+*.part
+
+# Local recordings and logs.
+*.mp4
+*.avi
+*.mkv
+*.log
 
 # RLinf is consumed as an external checkout, not vendored here.
 /rlinf/
@@ -33,3 +67,4 @@ dist/
 # Environments the installation guide creates inside the checkout
 # (`.venv-libero`, `.venv-dev`, ...) and the standalone calibration one.
 .venv-*/
+/.venv-*

@@ -1,0 +1,5 @@
+extends: base.yaml
+name: lento_no_map
+variant: B
+perception:
+  map: false
