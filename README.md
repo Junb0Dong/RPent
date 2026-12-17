@@ -1,242 +1,106 @@
-<div align="center">
-  <img src="https://github.com/RLinf/misc/raw/main/pic/rpent_logo.png" alt="RPent-logo" width="520"/>
-</div>
+# Lento Simulation Research with RPent
 
-<div align="center">
-<a href="https://arxiv.org/abs/2607.08448"><img src="https://img.shields.io/badge/arXiv-Paper-red?logo=arxiv" alt="arXiv Paper"></a>
-<a href="https://huggingface.co/RLinf"><img src="https://img.shields.io/badge/HuggingFace-yellow?logo=huggingface&logoColor=white" alt="Hugging Face"></a>
-<a href="https://rpent.readthedocs.io/en/latest/"><img src="https://img.shields.io/badge/Documentation-Purple?color=8A2BE2&logo=readthedocs" alt="Documentation"></a>
-<a href="https://rpent.readthedocs.io/zh-cn/latest/"><img src="https://img.shields.io/badge/中文文档-red?logo=readthedocs" alt="Chinese Documentation"></a>
-<a href="https://github.com/RLinf/misc/blob/main/pic/wechat.jpg?raw=true"><img src="https://img.shields.io/badge/微信-green?logo=wechat" alt="WeChat"></a>
-</div>
+[简体中文](README.zh-CN.md) · [Research notes](agent_docs/CURRENT.md) · [Experiment guide](experiments/README.md) · [Baige deployment](deploy/README.md)
 
-<div align="center">
+This branch uses [RPent](https://github.com/RLinf/RPent) and the released [Lento-1.0 weights](https://huggingface.co/RLinf/Lento-1.0) to study how a semantic map affects task success on standard LIBERO.
 
-[![English](https://img.shields.io/badge/lang-English-blue.svg)](README.md)
-[![简体中文](https://img.shields.io/badge/语言-简体中文-red.svg)](README.zh-CN.md)
+**For hardware tests, start with the [setup and calibration guide for your robot](https://rpent.readthedocs.io/en/latest/rst_source/real_world_robots/index.html).** The commands and results below cover LIBERO simulation only. We have yet to validate this setup on a physical robot.
 
-</div>
+| Experiment | Semantic map | Models |
+|---|---|---|
+| [D · Baseline](experiments/lento/configs/baseline.yaml) | Enabled | Lento, Molmo2, FastSAM-x and SigLIP2 |
+| [B · Ablation](experiments/lento/configs/no_map.yaml) | Disabled | Lento and Molmo2 |
 
-<h1 align="center">
-  <sub>RPent: Agentic Infrastructure for the Physical World</sub>
-</h1>
+Both variants inherit the [same base configuration](experiments/lento/configs/base.yaml). They use on-demand Molmo2 grounding, the same reset protocol, synchronous observations and equal execution budgets. B also skips the segmentation service. Account for that difference when comparing GPU memory or latency.
 
-**RPent (Recursive Physical Agent)** is an open framework for building embodied agents that continuously evolve through recursive interaction with the physical world. Rather than prescribing a single foundation model, RPent provides a recursive agent framework that harnesses heterogeneous intelligence, including perception, reasoning, memory, execution, and self-evolution, into a unified physical agent. Through continuous interaction, reflection, and adaptation, RPent enables physical agents to acquire new capabilities and evolve beyond their initial design. We build RPent upon a foundation of **service-oriented**, **standardized**, and **composable** design principles, ensuring the framework remains highly extensible.
+## Research Progress
 
-<div align="center">
-  <img src="https://github.com/RLinf/misc/raw/main/pic/rpent_framework.png" alt="RPent framework"/>
-</div>
+**The D baseline succeeded on 32 of 40 tasks (80%) with seed 0.** The [first four episodes](agent_docs/4_lento_libero_stage1_20261216.md) and [remaining 36](agent_docs/5_lento_libero_stage2_20261217.md) ran on two Baige PRO 6K GPUs with a BF16 planner. All 40 planned episodes were valid, with zero invalid or missing results. All eight failures reached the 60-turn limit. See the [turn-by-turn analysis](agent_docs/6_lento_libero_review_20261217.md).
 
-## Leaderboard
+| Suite | Spatial | Object | Goal | Long |
+|---|---:|---:|---:|---:|
+| Successes / valid episodes | 10/10 | 9/10 | 8/10 | 5/10 |
 
-Compare RPent with reference methods on LIBERO, LIBERO-PRO, RoboCasa365 Target50, and RoboTwin C2R. Rankings apply to the methods and evaluation coverage shown; see the [Leaderboard](https://rpent.readthedocs.io/en/latest/rst_source/leaderboard/index.html) for suite results and model configurations.
+[Table 1 of the paper](https://arxiv.org/html/2612.18627v1) reports **84.87%** success across the same four suites, with ten tasks per suite and three held-out seeds per task. The local seeds 0, 1 and 2 remain unverified against that split. With one baseline seed and no paired B results, we cannot yet estimate the effect of the map.
 
-Codex / GPT-6 Astra / low / reasoning: **92.63% Overall (741/800)** across all eight LIBERO-PRO suites. See the [suite results and memory-batch explanation](https://rpent.readthedocs.io/en/latest/rst_source/leaderboard/index.html#libero-pro-astra-memory), including the separately frozen Long and Spatial/Object/Goal memory batches.
+## How an Episode Runs
 
-[![RPent Leaderboard](https://rpent.readthedocs.io/en/latest/_static/leaderboard/leaderboard-en-light.svg)](https://rpent.readthedocs.io/en/latest/rst_source/leaderboard/index.html)
+```mermaid
+flowchart LR
+    E["LIBERO · GPU 1"] -->|Camera views and state| P["Lento-1.0 · GPU 0"]
+    E -->|D only| M["FastSAM-x + SigLIP2 · GPU 1"]
+    M -->|Semantic map| P
+    P -->|Python code| R["RPent sandbox and robot tools"]
+    R <-->|On-demand grounding| G["Molmo2 · GPU 1"]
+    R -->|Actions| E
+    R -->|Execution feedback| P
+```
 
-
-## Who Should Consider Using RPent?
-
-RPent is built for four kinds of users:
-
-- **Embodied intelligence researchers** targeting high success rates on embodied tasks and benchmarks — especially long-horizon manipulation. RPent's memory-guided, agentic composition consistently lifts task success beyond what a frozen VLA delivers alone.
-- **Online-learning and reinforcement-learning researchers** studying self-evolving embodied agents. RPent's recursive interaction, reflection, and memory-distillation loops provide a ready substrate for continual and reinforcement learning in the physical world.
-- **Robotics application developers** deploying embodied solutions on real robot hardware. RPent's service-oriented, standardized architecture and customizable agentic control logic improve real-world success rates and shorten the path from prototype to production.
-- **End users of deployed embodied agents** — the customers of the developers above. Install RPent together with the relevant real-robot extensions and run the predefined tasks out of the box, with no ML expertise required.
-
-## What's NEW!
-
-- [2026/12] 🔥 RPent supports VLABench Franka tabletop tasks with four RGB-D views, optional Molmo grounding, and optional semantic maps. See the [VLABench guide](https://rpent.readthedocs.io/en/latest/rst_source/simulators/vlabench.html).
-- [2026/12] 🔥 RPent supports calligraphy and painting with a simulated brush. See the [RoboPaint guide](https://rpent.readthedocs.io/en/latest/rst_source/simulators/robopaint.html).
-- [2026/12] 🔥 RPent supports dual-arm ARX5 stations with RGB-D views from three cameras and Molmo grounding. See the [ARX5 guide](https://rpent.readthedocs.io/en/latest/rst_source/real_world_robots/arx5.html).
-- [2026/11] 🔥 In PyRUA Mode, the planner groups robot actions in Python. Inspect the saved code and tool calls after the run. See the [PyRUA guide](https://rpent.readthedocs.io/en/latest/rst_source/guides/pyrua.html).
-- [2026/11] 🔥 Replaced per-robot `pyproject.toml` extras with per-component environment installation and diagnostics via `./rpent-install.sh` (`rpent-install`). See the [installation & migration guide](https://rpent.readthedocs.io/en/latest/rst_source/get_started/installation.html).
-- [2026/11] 🔥 Fixed an issue that caused the API planner to underperform. With DeepSeek V4.1 Flash, the API planner achieved a success rate of **65.6% (164/250)** on RoboTwin C2R. See the [Leaderboard](https://rpent.readthedocs.io/en/latest/rst_source/leaderboard/index.html).
-- [2026/11] 🔥 RPent supports Embodied First Exam (EFE) tasks through Harbor, with Skills or the task's native actions. See the [EFE guide](https://rpent.readthedocs.io/en/latest/rst_source/simulators/efe.html).
-- [2026/11] 🔥 Added an [embodied RGB-D toolkit](https://rpent.readthedocs.io/en/latest/rst_source/toolkits/rgbd.html) for reading 3D coordinates, segmenting objects, and measuring object parts from recorded camera views.
-- [2026/11] 🔥 RPent supports external MCP tools through `--mcp-config`, exposing third-party Streamable HTTP servers across all online planners. See the [external MCP guide](https://rpent.readthedocs.io/en/latest/rst_source/toolkits/mcp.html).
-- [2026/11] 🔥 Added the data flywheel. Supervised fine-tuning of the VLA on successful trajectories collected with the flywheel raised RPent's task success rate on RoboTwin from 48% to 72%, a gain of **24 percentage points**. See the [user guide](https://rpent.readthedocs.io/en/latest/rst_source/guides/flywheel.html).
-- [2026/10] 🔥 Added an optional APXInf VLA endpoint. See the [deployment guide](https://rpent.readthedocs.io/en/latest/rst_source/guides/advanced_deployment.html#apxinf-vla-service-optional).
-- [2026/09] 🔥 Added the interactive RPent Leaderboard for LIBERO, LIBERO-PRO, RoboCasa365, and RoboTwin, with model comparisons and suite-level results. Explore the [Leaderboard](https://rpent.readthedocs.io/en/latest/rst_source/leaderboard/index.html).
-- [2026/09] 🔥 RPent supports Franka single-arm and dual-arm real-robot extensions. Doc: [Franka](https://rpent.readthedocs.io/en/latest/rst_source/real_world_robots/franka.html) · [Dual Franka](https://rpent.readthedocs.io/en/latest/rst_source/real_world_robots/dual_franka.html).
-- [2026/08] 🔥 RPent supports RoboCasa with RLDX-1 as manipulation model. See the [RoboCasa setup and Target50 guide](https://rpent.readthedocs.io/en/latest/rst_source/simulators/robocasa.html).
-- [2026/08] 🔥 RPent supports the non-reasoning mode, which reduces average execution time by ~40%.
-- [2026/08] 🔥 RPent supports exploration mode for LIBERO. Doc: [LIBERO exploration mode](https://rpent.readthedocs.io/en/latest/rst_source/simulators/libero.html#libero-exploration).
-- [2026/08] 🔥 RPent supports RoboTwin with LingBot-VLA for dual-arm manipulation tasks. Doc: [RoboTwin](https://rpent.readthedocs.io/en/latest/rst_source/simulators/robotwin.html).
-- [2026/07] 🔥 Our first RPent publication, [Harness VLA: Steering Frozen VLAs into Reliable Manipulation Primitives via Memory-Guided Agents](https://arxiv.org/abs/2607.08448), is released.
-
-## Feature Matrix
-
-<table width="100%" style="width: 100%; table-layout: auto; border-collapse: collapse;">
-  <thead align="center" valign="bottom">
-    <tr>
-      <th style="min-width: 300px;">Agentic Planner</th>
-      <th style="min-width: 340px;">Action Primitive</th>
-      <th style="min-width: 300px; text-align: left;">Simulator</th>
-      <th style="min-width: 260px;">Real World</th>
-    </tr>
-  </thead>
-  <tbody valign="top">
-    <tr>
-      <td>
-        <ul style="margin-left: 0; padding-left: 16px;">
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/guides/configure_planner.html#planner-claude-code">Claude Code</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/guides/configure_planner.html#planner-codex">Codex</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/guides/configure_planner.html#planner-gemini-cli">Gemini CLI</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/guides/configure_planner.html#planner-opencode">OpenCode</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/development/add_planner.html">Custom Planner</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/guides/pyrua.html">PyRUA Mode (Python tool calls)</a> ✅</li>
-        </ul>
-      </td>
-      <td>
-        <ul style="margin-left: 0; padding-left: 16px;">
-          <li><b>VLA</b></li>
-          <ul>
-            <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/simulators/libero.html">Pi0.5</a> ✅</li>
-            <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/simulators/robocasa.html">RLDX-1</a> ✅</li>
-            <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/simulators/robotwin.html">LingBot-VLA</a> ✅</li>
-          </ul>
-          <li><b>WAM</b></li>
-          <ul>
-            <li>DreamZero</li>
-            <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/simulators/robodojo.html#vpp2-setup">VPP2</a> (RoboDojo) ✅</li>
-            <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/simulators/robodojo.html#awomo05-setup">Awomo05</a> (RoboDojo) ✅</li>
-            <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/development/add_action_model.html">Cosmos Policy</a> (LIBERO / LIBERO-Pro)</li>
-            <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/development/add_action_model.html">Fast-WAM</a> (LIBERO / LIBERO-Pro / RoboTwin)</li>
-            <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/development/add_action_model.html">UniWAM</a> (RoboTwin)</li>
-          </ul>
-        </ul>
-      </td>
-      <td style="text-align: left; padding-left: 8px;">
-        <ul style="margin-left: 0; padding-left: 16px;">
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/simulators/libero.html">LIBERO-PRO</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/simulators/robocasa.html">RoboCasa</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/simulators/robotwin.html">RoboTwin</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/simulators/robodojo.html">RoboDojo</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/simulators/robolab.html">RoboLab</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/simulators/efe.html">EFE</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/simulators/robopaint.html">RoboPaint</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/simulators/vlabench.html">VLABench</a> ✅</li>
-        </ul>
-      </td>
-      <td>
-        <ul style="margin-left: 0; padding-left: 16px;">
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/real_world_robots/arx5.html">ARX5</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/real_world_robots/franka.html">Franka</a> ✅</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/real_world_robots/dual_franka.html">Dual Franka</a> ✅</li>
-          <li>SO-101 (planned)</li>
-          <li><a href="https://rpent.readthedocs.io/en/latest/rst_source/real_world_robots/yam.html">YAM</a> ✅</li>
-        </ul>
-      </td>
-    </tr>
-  </tbody>
-</table>
+[RUAInfer](https://github.com/RLinf/RUAInfer) serves the models. In D, FastSAM-x proposes regions and SigLIP2 matches them to object names. Depth places the regions on the map. Both variants can call `ground`. Molmo2 selects a pixel, then the robot interface uses camera calibration and depth to locate it in 3D. LIBERO evaluates the resulting environment state.
 
 ## Quick Start
 
-**1. Choose an environment and install RPent.**
+Run these commands from the repository root on a Linux host with the resources mounted. They reuse the Python 3.11 simulation and inference environments for offline checks and previews. For a fresh checkout, first check the [workspace prerequisites](deploy/README.md).
 
 ```bash
-git clone https://github.com/RLinf/RPent rpent && cd rpent
-# Recommended default (LIBERO-PRO):
-./rpent-install.sh install robot-libero --venv .venv-libero
-source .venv-libero/bin/activate
-
-# Other robots install the same way, each into its own environment (uncomment one):
-# ./rpent-install.sh install robot-robocasa --venv .venv-robocasa
-# ./rpent-install.sh install robot-robotwin --venv .venv-robotwin
-# ./rpent-install.sh install robot-robolab --venv .venv-robolab-policy
-# ./rpent-install.sh install robot-franka --venv .venv-franka-real
+bash deploy/runtime/check.sh
+.venv-sim/bin/python experiments/lento/run.py --config experiments/lento/configs/baseline.yaml --dry-run
+.venv-sim/bin/python experiments/lento/run.py --config experiments/lento/configs/no_map.yaml --dry-run
 ```
 
-`robot-libero` is the recommended default. See the [installation docs](https://rpent.readthedocs.io/en/latest/rst_source/get_started/installation.html) for all components and diagnostics, or jump directly to the [RoboLab guide](https://rpent.readthedocs.io/en/latest/rst_source/simulators/robolab.html) and [RoboCasa guide](https://rpent.readthedocs.io/en/latest/rst_source/simulators/robocasa.html) (including [RPent-memory](https://huggingface.co/datasets/RLinf/RPent-memory/tree/main/robocasa) and Target50 setup).
+Inspect `roles` and `commands` in the JSON output. The default case is `libero_object`, task 0, seed 0. Both variants need `planner` and `grounder`. Only D needs `segmenter`.
 
-The example below continues with LIBERO-PRO.
-
-**2. Download the LIBERO-PRO simulator assets.**
+The [batch matrix](experiments/lento/configs/suites/libero.yaml) covers 120 episodes per variant. Preview the ten cases in the first D shard. To preview the paired B cases, switch to `no_map.yaml` and keep the same shard.
 
 ```bash
-liberopro-download-assets --skip-existing
+.venv-sim/bin/python experiments/lento/batch.py --dry-run \
+  --config experiments/lento/configs/baseline.yaml \
+  --suite experiments/lento/configs/suites/libero.yaml --shard 1/12
 ```
 
-> 💡 Slow connection to Hugging Face? Download through the mirror: `HF_ENDPOINT=https://hf-mirror.com liberopro-download-assets --skip-existing`.
+To inspect the image and resource request, follow the [Baige guide](deploy/README.md) to configure the local `job.env` and preview with `submit.sh check`. The `submit.sh submit` action requests GPUs. The one-hour default limit includes service startup. Choose a shard size that fits this budget.
 
-See the [installation docs](https://rpent.readthedocs.io/en/latest/rst_source/get_started/installation.html) for other simulators.
+## Read and Compare Results
 
-**3. Configure keys and checkpoints, then run.**
+Once the workspace launcher has saved runs, summarize them with the command below. To review historical runs, change the input to `outputs/legacy/runs`.
 
 ```bash
-# Anthropic key; no need to export the base url if you use the official endpoint.
-export ANTHROPIC_API_KEY=sk-xxx
-
-# VLA checkpoint — download from
-# https://huggingface.co/RLinf/RLinf-Pi05-LIBERO-130-fullshot-SFT
-hf download RLinf/RLinf-Pi05-LIBERO-130-fullshot-SFT \
-  --exclude optimizer.pt \
-  --local-dir ./checkpoints/RLinf-Pi05-LIBERO-130-fullshot-SFT
-
-export PI05_CHECKPOINT_PATH=$PWD/checkpoints/RLinf-Pi05-LIBERO-130-fullshot-SFT
-
-# SAM 3.0 checkpoint — download from
-# https://modelscope.cn/models/facebook/sam3
-uv pip install -U modelscope
-
-modelscope download --model facebook/sam3 sam3.pt \
-  --local_dir ./checkpoints/sam3
-
-export SAM3_CHECKPOINT_PATH=$PWD/checkpoints/sam3/sam3.pt
-
-# Run one task: libero_object_swap, task 2, seed 0, using Claude Code
-# with Claude Opus 4.8.
-rpent --robot libero --libero-type pro --suite libero_object_swap --task 2 --seed 0 \
-  --env-cuda-device 0 --am-cuda-device 0 --sam3-cuda-device 0 \
-  --planner claude_code --model claude-opus-4-8
+.venv-sim/bin/python experiments/lento/summarize.py --input outputs/experiments/lento
 ```
 
-See the [planner docs](https://rpent.readthedocs.io/en/latest/rst_source/guides/configure_planner.html) to configure other planners (`api`, `codex`, `gemini_cli`, `opencode`) and model providers.
-For the exploration workflow and local-memory evaluation, see [LIBERO exploration mode](https://rpent.readthedocs.io/en/latest/rst_source/simulators/libero.html#libero-exploration).
+- Each run under `outputs/experiments/lento/` records configuration snapshots, revisions, `manifest.json` and service logs. Find `result.json` and `episode.mp4` under `episodes/<suite>/task_*/seed_*/`.
+- Count success only if `valid=true` and `environment_success=true`. A planner's `finish` request or a clean process exit cannot establish native success. Report successes over valid episodes and list invalid and missing results separately.
+- Under `outputs/summaries/`, `episodes.csv` lists individual episodes and `summary.json` gives aggregate results. D − B uses cases with exactly one valid result per variant for the same suite, task, seed and experiment settings apart from the map. Verify configurations and model and code revisions before interpreting differences. See [how to split and resume a batch](experiments/README.md).
 
-### Interactive CLI mode
+## Workspace Guide
 
-With `claude_code`, `codex`, `gemini_cli`, or `opencode`, add `--tui` (`-t`) for terminal interaction. The built-in task is pre-filled at the `you>` prompt; edit it or press Enter to submit. Follow-up messages queue until the current turn completes. Use `/interrupt [message]` to interrupt; an attached message goes ahead of the queue. `/help` lists commands; `/quit` or Ctrl-D ends the session. Requires a TTY. The `api` planner uses a native CLI that runs the preset task first and accepts follow-ups between runs; use `/exit` to close it.
+| Location | Purpose |
+|---|---|
+| [experiments/lento/](experiments/lento/) | Define variants and task matrices, preview runs, execute batches and summarize results |
+| [deploy/](deploy/) | Configure queues, images, inference services and runtime environments |
+| [rpent/](rpent/), [robots/libero/](robots/libero/), [components/](components/) | Planning and execution, LIBERO integration, simulation and perception |
+| `checkpoints/`, `datasets/`, `.cache/`, `.venv-sim/`, `.venv-infer/` | Local weights, simulation assets, caches and environments excluded from Git |
+| [Research notes](agent_docs/CURRENT.md), [AGENTS.md](AGENTS.md) | Research status, evidence and collaboration rules in Chinese |
+| [Framework docs](docs/source-en/), [testing](docs/source-en/rst_source/development/testing.rst), [contributing](CONTRIBUTING.md) | Develop and verify RPent extensions |
 
-```bash
-rpent --robot libero --libero-type pro --suite libero_object_swap --task 2 --seed 0 \
-  --planner claude_code --model claude-opus-4-8 --tui
+## Upstream Projects, License and Citations
+
+This workspace builds on the RPent authors' framework under the [Apache-2.0 license](LICENSE). The publishers of model weights and datasets set their own terms. See [upstream RPent](https://github.com/RLinf/RPent), the [official documentation](https://rpent.readthedocs.io/en/latest/) and the [upstream leaderboard](docs/source-en/rst_source/leaderboard/index.rst) for the full feature matrix, general installation and results for other methods.
+
+Thanks to the teams behind [RLinf](https://github.com/RLinf/RLinf), RUAInfer, LIBERO, RoboCasa, robosuite, MuJoCo, OpenPI, pydantic-ai, the Claude Agent SDK and the OpenAI Codex SDK. If you use these methods, cite the corresponding papers on [Lento 1.0 and Min ARI](https://arxiv.org/abs/2612.18627), [RPent and Harness VLA](https://arxiv.org/abs/2607.08448) and [PyRUA-Lean](https://arxiv.org/abs/2610.01939).
+
+<details>
+<summary>Show BibTeX entries</summary>
+
+```bibtex
+@article{zhang2026lento,
+  title={Lento 1.0: Unlocking Real-time Generalist Robot-Use Agents via Minimal-Complete Interfaces},
+  author={Zhang, Yixian and Nie, Yi and Li, Zuojun and Zhang, Huanming and Wei, Jing and Hu, Zhipeng and Li, Wenbo and Zhou, Jiakai and Cheng, Ke and Fu, Xu and Chen, Zhijun and Zhu, Chunyang and Xu, Xin and Rao, Jiaji and Luo, Xi and Ke, Lei and Tang, Wenhao and Gu, Qiuyi and Chen, Xu and Ao, Rui and Li, Kangyu and Huang, Minhang and Chen, Chao and Miao, Yuzhuo and Zhang, Jialin and Wu, Baodong and Zhang, Quanlu and Li, Boxun and Ding, Wenbo and Wang, Yu and Gao, Feng and Yu, Chao},
+  journal={arXiv preprint arXiv:2612.18627},
+  year={2026},
+  url={https://arxiv.org/abs/2612.18627}
+}
 ```
-
-### Live Dashboard
-
-Add `--dashboard` to start a local Dashboard and print its URL in the terminal. Session settings come from the CLI, and the page opens directly in the live monitor. Once the services are ready, start a task with `/rpent-task <suite> <task> <seed>`. The page streams agent reasoning, camera views, and the action timeline, and you can submit another task after the current one finishes. Use `--dashboard-language zh-cn` for the Chinese UI.
-
-```bash
-rpent --robot libero --dashboard --dashboard-language zh-cn \
-  --planner claude_code --model claude-opus-4-8
-```
-
-For a complete list of CLI options, see the [Command-Line Reference](https://rpent.readthedocs.io/en/latest/rst_source/guides/cli.html). RoboCasa and RoboTwin provide their own task parameters — see the [RoboCasa](https://rpent.readthedocs.io/en/latest/rst_source/simulators/robocasa.html) and [RoboTwin](https://rpent.readthedocs.io/en/latest/rst_source/simulators/robotwin.html) docs.
-
-For more detailed documentation, see the [RPent documentation](https://rpent.readthedocs.io/en/latest/).
-
-## Adoption
-
-We are happy to see RPent has been adopted by leading companies and research institutions, with users and collaborators including NVIDIA, Huawei, Tencent, ROBAM, Z-Trans AI (Zetta project), Tsinghua University, Peking University, and the National University of Singapore.
-
-✨ If you find RPent useful for embodied AI research or robotics applications, feel free to reach out or submit a PR to have your organization listed here.
-
-<div align="center">
-  <img src="https://cdn.jsdelivr.net/gh/RLinf/misc@beb75d9289a0dee012004c26436f8fb1c688f310/rpent/adoption/adoption.png" alt="RPent community: 10 companies, including Z-Trans AI (Zetta project) and ROBAM, followed by 22 universities and 8 research institutions"/>
-</div>
-
-## Contributing
-
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
-development setup, required checks, testing policy, and integration checklists.
-
-## Citation and Acknowledgement
-
-If you find **RPent** or **Harness VLA** helpful, please cite the paper:
 
 ```bibtex
 @article{zhang2026harnessvla,
@@ -247,8 +111,6 @@ If you find **RPent** or **Harness VLA** helpful, please cite the paper:
   url={https://arxiv.org/abs/2607.08448}
 }
 ```
-
-If you use PyRUA Mode in your research, cite the PyRUA-Lean paper [*Fewer Tokens, Better Action*](https://arxiv.org/abs/2610.01939).
 
 ```bibtex
 @misc{si2026fewertokensbetteraction,
@@ -265,4 +127,4 @@ If you use PyRUA Mode in your research, cite the PyRUA-Lean paper [*Fewer Tokens
 }
 ```
 
-RPent builds on the simulators, VLA models, and training infrastructure of [RLinf](https://github.com/RLinf/RLinf), and on the agent SDKs of the broader open-source community — [pydantic-ai](https://ai.pydantic.dev/), the [Claude Agent SDK](https://docs.claude.com/en/api/agent-sdk/overview), and the OpenAI Codex SDK. Thanks to the teams behind LIBERO, RoboCasa, robosuite, MuJoCo, and openpi.
+</details>
