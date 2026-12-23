@@ -1,0 +1,5 @@
+schema = 2
+name = "robot-dosw1"
+probe = "robots.dosw1"
+planner = true
+dependencies = ["numpy>=1.24", "pillow>=10", "scipy>=1.10"]

@@ -33,6 +33,7 @@ from rpent.robots.robot_spec import RobotSpec, RunConfig
 
 EXPECTED_ROBOTS = (
     "arx5",
+    "dosw1",
     "dual_franka",
     "efe",
     "franka",
@@ -47,10 +48,11 @@ EXPECTED_ROBOTS = (
 )
 
 # These integrations provide CLI entry points for externally operated runs.
-ROBOTS_WITHOUT_DASHBOARD = ("arx5", "efe", "robopaint")
+ROBOTS_WITHOUT_DASHBOARD = ("arx5", "dosw1", "efe", "robopaint")
 
 PROMPT_VARIABLES = {
     "arx5": {"task_language": "Place the block on the plate."},
+    "dosw1": {"task_language": "Propose one horizontal right-arm step."},
     "robopaint": {"task_instruction": "Copy the calligraphy target."},
     "vlabench": {
         "task_name": "select_fruit",
