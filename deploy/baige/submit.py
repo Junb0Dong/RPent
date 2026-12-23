@@ -75,6 +75,11 @@ def _api(queue: str, action: str, payload: dict) -> dict:
         text=True,
         timeout=60,
     )
+    # aihc may print an update notice before the status line.
+    start = raw.find("HTTP Status:")
+    if start < 0:
+        raise ValueError(f"{action} failed: expected an HTTP status line from aihc")
+    raw = raw[start:]
     response = json.loads(raw[raw.index("{") :])
     if response.get("code") or not raw.startswith("HTTP Status: 200"):
         raise ValueError(
@@ -169,6 +174,14 @@ def job_spec(run: Run, cfg: dict, name: str, options: list[str]) -> dict:
     }
 
 
+def _is_terminal(job: dict) -> bool:
+    status = job["status"].lower()
+    if status == "manualtermination":
+        # Wait for Baige to confirm shutdown before releasing the duplicate guard.
+        return bool(job.get("finishedAt")) and "pods" in job and not job["pods"]
+    return status in TERMINAL
+
+
 def _submit(queue: str, spec: dict) -> str:
     name = spec["name"]
     JOBS.mkdir(parents=True, exist_ok=True)
@@ -183,7 +196,7 @@ def _submit(queue: str, spec: dict) -> str:
         if receipt.exists() or (LEGACY / receipt.name).exists():
             raise ValueError(f"Found an existing receipt for {name}")
         for job in _jobs(queue):
-            if job["name"] == name or job["status"].lower() not in TERMINAL:
+            if job["name"] == name or not _is_terminal(job):
                 raise ValueError(f"Conflicting job {job['name']} ({job['status']})")
         result = _api(queue, "CreateJob", spec)
         with receipt.open("x") as stream:

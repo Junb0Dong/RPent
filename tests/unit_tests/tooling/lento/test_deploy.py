@@ -164,6 +164,43 @@ def test_job_preview_and_duplicate_protection(queue, monkeypatch, capsys):
     assert calls.count("CreateJob") == 1
 
 
+def test_manual_termination_requires_completed_shutdown_and_new_name(queue):
+    jobs, calls = queue
+    old = {"name": "lento-old", "status": "ManualTermination", "pods": []}
+    jobs.append(old)
+    spec = {"name": "lento-new"}
+    with pytest.raises(ValueError, match="Conflicting job"):
+        submit._submit("test", spec)
+    old["finishedAt"] = "2026-12-18T06:18:37Z"
+    old["pods"] = [{"status": "Running"}]
+    with pytest.raises(ValueError, match="Conflicting job"):
+        submit._submit("test", spec)
+    old["pods"] = []
+    with pytest.raises(ValueError, match="Conflicting job"):
+        submit._submit("test", {"name": old["name"]})
+    assert "CreateJob" not in calls
+    assert submit._submit("test", spec) == "fake-job"
+    assert calls.count("CreateJob") == 1
+
+
+@pytest.mark.parametrize(
+    ("raw", "error"),
+    [
+        ('HTTP Status: 200 200 OK\n{"jobs": []}', None),
+        ('发现新版本 v1.6.7\nHTTP Status: 200 200 OK\n{"jobs": []}', None),
+        ('HTTP Status: 403 Forbidden\n{"code": "Denied", "message": "no"}', "Denied"),
+        ('{"jobs": []}', "HTTP status line"),
+    ],
+)
+def test_api_reads_status_after_client_notices(monkeypatch, raw, error):
+    monkeypatch.setattr(subprocess, "check_output", lambda *a, **kw: raw)
+    if error is None:
+        assert submit._api("test", "DescribeJobs", {}) == {"jobs": []}
+    else:
+        with pytest.raises(ValueError, match=error):
+            submit._api("test", "DescribeJobs", {})
+
+
 def test_wrong_pfs_source_blocks_submission(queue, monkeypatch):
     _, calls = queue
     settings = submit._settings()
